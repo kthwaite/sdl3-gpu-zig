@@ -91,7 +91,7 @@ pub fn main() !void {
     const pipeline_info = sdl.SDL_GPUGraphicsPipelineCreateInfo{
         .vertex_shader = vertex_shader,
         .fragment_shader = fragment_shader,
-        .target_info = &sdl.SDL_GPUGraphicsPipelineTargetInfo{
+        .target_info = sdl.SDL_GPUGraphicsPipelineTargetInfo{
             .color_target_descriptions = &sdl.SDL_GPUColorTargetDescription{
                 .format = swapchain_format,
             },
