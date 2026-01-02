@@ -35,20 +35,13 @@ pub fn main() !void {
     if (device == null) sdlFail("SDL_CreateGPUDevice failed");
     defer sdl.SDL_DestroyGPUDevice(device);
 
-    const window = sdl.SDL_CreateWindow("hello triangle", 800, 600, 0);
-    if (window == null) {
+    const window = sdl.SDL_CreateWindow("hello triangle", 800, 600, 0) orelse
         sdlFail("SDL_CreateWindow failed");
-        return;
-    }
-
     defer sdl.SDL_DestroyWindow(window);
 
-    const success = sdl.SDL_ClaimWindowForGPUDevice(device, window);
-    if (!success) {
+    if (!sdl.SDL_ClaimWindowForGPUDevice(device, window)) {
         sdlFail("SDL_ClaimWindowForGPUDevice failed");
-        return;
     }
-
     defer sdl.SDL_ReleaseWindowFromGPUDevice(device, window);
 
     const allocator = std.heap.page_allocator;
@@ -167,10 +160,8 @@ pub fn main() !void {
         sdl.SDL_BindGPUGraphicsPipeline(render_pass, pipeline);
         sdl.SDL_DrawGPUPrimitives(render_pass, 3, 1, 0, 0);
         sdl.SDL_EndGPURenderPass(render_pass);
-        const submit_res = sdl.SDL_SubmitGPUCommandBuffer(cmd_buf);
-        if (!submit_res) {
+        if (!sdl.SDL_SubmitGPUCommandBuffer(cmd_buf)) {
             sdlFail("Failed to submit command buffer");
-            return;
         }
 
         sdl.SDL_Delay(16);
