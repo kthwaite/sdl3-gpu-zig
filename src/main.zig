@@ -13,12 +13,10 @@ fn sdlFail(comptime msg: []const u8) noreturn {
 }
 
 fn loadShaderSource(allocator: std.mem.Allocator, rel_name: []const u8) ![]u8 {
-    const exe_path = try std.fs.selfExePathAlloc(allocator);
-    defer allocator.free(exe_path);
-
-    // TODO: ugh
-    const exe_dir = std.fs.path.dirname(exe_path) orelse ".";
-    const full_path = try std.fs.path.join(allocator, &.{ exe_dir, "..", "shaders", rel_name });
+    // TODO: less ugh but still not ideal
+    const base_path = sdl.SDL_GetBasePath() orelse return error.SdlGetBasePathFailed;
+    const base_path_slice = std.mem.span(base_path);
+    const full_path = try std.fs.path.join(allocator, &.{ base_path_slice, "..", "shaders", rel_name });
     defer allocator.free(full_path);
 
     return std.fs.cwd().readFileAlloc(allocator, full_path, std.math.maxInt(usize));
