@@ -30,6 +30,11 @@ pub fn main() !void {
     }
     defer sdl.SDL_QuitSubSystem(sdl.SDL_INIT_VIDEO);
 
+    if (!sdl.SDL_ShaderCross_Init()) {
+        sdlFail("SDL_ShaderCross_Init failed");
+    }
+    defer sdl.SDL_ShaderCross_Quit();
+
     const formats = sdl.SDL_ShaderCross_GetSPIRVShaderFormats();
     const device = sdl.SDL_CreateGPUDevice(formats, true, null);
     if (device == null) sdlFail("SDL_CreateGPUDevice failed");
