@@ -150,37 +150,49 @@ pub fn build(b: *std.Build) void {
     }
     exe.linkLibCpp();
 
-    // === shaders ===
+    // Auto-discover and compile all .glsl shaders in ./shaders/
+    // I keep calling it 'MTL' but it's really 'MSL' (Metal Shading Language)
+    // So why didn't they call it "MUSSEL"
+    // Plus you could have a quasi-recursive acronym: "Mussel Shading Language"
+    // Also I just feel like bivalves are cooler than metals
     const shaders_step = b.step("shaders", "Compile shaders (GLSL -> SPIR-V -> MSL)");
-    // this could/will probably be an array in future
-    const vs_spv = compileSpv(
-        b,
-        "shaders/triangle.vert.glsl",
-        "vert",
-        "triangle.vert.spv",
-    );
-    const fs_spv = compileSpv(
-        b,
-        "shaders/triangle.frag.glsl",
-        "frag",
-        "triangle.frag.spv",
-    );
-    const vs_msl = convertSpvToMsl(b, sc, vs_spv, "vertex", "triangle.vert.msl");
-    const fs_msl = convertSpvToMsl(b, sc, fs_spv, "fragment", "triangle.frag.msl");
+    const shaders_dir = b.build_root.handle.openDir("shaders", .{ .iterate = true }) catch |err| {
+        std.debug.panic("failed to open shaders directory: {s}", .{@errorName(err)});
+    };
+    var iter = shaders_dir.iterate();
+    while (iter.next() catch null) |entry| {
+        if (entry.kind != .file) continue;
+        const name = entry.name;
 
-    // stuff everything in ./zig-out/shaders
-    b.getInstallStep().dependOn(&b.addInstallFileWithDir(vs_spv.path, .prefix, "shaders/triangle.vert.spv").step);
-    b.getInstallStep().dependOn(&b.addInstallFileWithDir(fs_spv.path, .prefix, "shaders/triangle.frag.spv").step);
-    b.getInstallStep().dependOn(&b.addInstallFileWithDir(vs_msl.path, .prefix, "shaders/triangle.vert.msl").step);
-    b.getInstallStep().dependOn(&b.addInstallFileWithDir(fs_msl.path, .prefix, "shaders/triangle.frag.msl").step);
+        // Determine shader stage from extension: *.vert.glsl or *.frag.glsl
+        const stage_info: ?struct { glsl_stage: []const u8, msl_stage: []const u8 } =
+            if (std.mem.endsWith(u8, name, ".vert.glsl"))
+                .{ .glsl_stage = "vert", .msl_stage = "vertex" }
+            else if (std.mem.endsWith(u8, name, ".frag.glsl"))
+                .{ .glsl_stage = "frag", .msl_stage = "fragment" }
+            else
+                null;
 
-    // shaders step depends on all shader compilation steps
-    shaders_step.dependOn(vs_spv.step);
-    shaders_step.dependOn(fs_spv.step);
-    shaders_step.dependOn(vs_msl.step);
-    shaders_step.dependOn(fs_msl.step);
+        if (stage_info) |info| {
+            // TODO: has to be a smarter way to do this
+            const basename = name[0 .. name.len - 5];
+            const input_path = b.fmt("shaders/{s}", .{name});
+            const spv_name = b.fmt("{s}.spv", .{basename});
+            const msl_name = b.fmt("{s}.msl", .{basename});
 
-    // exe step depends on shaders being built
+            const spv = compileSpv(b, input_path, info.glsl_stage, spv_name);
+            const msl = convertSpvToMsl(b, sc, spv, info.msl_stage, msl_name);
+
+            // SPIR-V
+            b.getInstallStep().dependOn(&b.addInstallFileWithDir(spv.path, .prefix, b.fmt("shaders/{s}", .{spv_name})).step);
+            // MSL
+            b.getInstallStep().dependOn(&b.addInstallFileWithDir(msl.path, .prefix, b.fmt("shaders/{s}", .{msl_name})).step);
+
+            shaders_step.dependOn(spv.step);
+            shaders_step.dependOn(msl.step);
+        }
+    }
+
     exe.step.dependOn(shaders_step);
     b.installArtifact(exe);
 
