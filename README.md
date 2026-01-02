@@ -1,6 +1,6 @@
 # sdl3-gpu
 
-a minimal [SDL3 GPU](https://wiki.libsdl.org/SDL3/CategoryGPU) proof-of-concept in Zig. shaders are written in GLSL, compiled to SPIR-V, then cross-compiled to MSL mostly as a proof-of-concept. this is all handled automatically thanks to the magic of the [zig build system](https://ziglang.org/learn/build-system/).
+a minimal [SDL3 GPU](https://wiki.libsdl.org/SDL3/CategoryGPU) proof-of-concept in Zig. shaders are written in GLSL, compiled to SPIR-V, then cross-compiled to MSL. this is all handled automatically thanks to the magic of the [zig build system](https://ziglang.org/learn/build-system/).
 
 ## deps
 
