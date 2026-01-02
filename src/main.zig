@@ -49,6 +49,10 @@ pub fn main() !void {
     }
     defer sdl.SDL_ReleaseWindowFromGPUDevice(device, window);
 
+    if (!sdl.SDL_SetGPUSwapchainParameters(device, window, sdl.SDL_GPU_SWAPCHAINCOMPOSITION_SDR, sdl.SDL_GPU_PRESENTMODE_VSYNC)) {
+        sdlFail("SDL_SetGPUSwapchainParameters failed");
+    }
+
     const allocator = std.heap.page_allocator;
     const vs_source = try loadShaderSource(allocator, "triangle.vert.msl");
     defer allocator.free(vs_source);
@@ -168,7 +172,5 @@ pub fn main() !void {
         if (!sdl.SDL_SubmitGPUCommandBuffer(cmd_buf)) {
             sdlFail("Failed to submit command buffer");
         }
-
-        sdl.SDL_Delay(16);
     }
 }
