@@ -174,8 +174,7 @@ pub fn build(b: *std.Build) void {
                 null;
 
         if (stage_info) |info| {
-            // TODO: has to be a smarter way to do this
-            const basename = name[0 .. name.len - 5];
+            const basename = std.fs.path.stem(name);
             const input_path = b.fmt("shaders/{s}", .{name});
             const spv_name = b.fmt("{s}.spv", .{basename});
             const msl_name = b.fmt("{s}.msl", .{basename});
