@@ -152,7 +152,7 @@ pub fn build(b: *std.Build) void {
 
     // === shaders ===
     const shaders_step = b.step("shaders", "Compile shaders (GLSL -> SPIR-V -> MSL)");
-    // this could/will probably be an arrya in future
+    // this could/will probably be an array in future
     const vs_spv = compileSpv(
         b,
         "shaders/triangle.vert.glsl",
