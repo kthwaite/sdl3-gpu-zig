@@ -21,32 +21,37 @@ fn addSdlShadercross(b: *std.Build, optimize: std.builtin.OptimizeMode) Shadercr
         std.debug.panic("failed to create SPIRV-Cross build dir: {s}", .{@errorName(err)});
     };
 
-    const cfg = b.addSystemCommand(&.{
-        "cmake",
-        "-S",
-        src_dir.getPath(b),
-        "-B",
-        build_dir_str,
-        "-G",
-        "Ninja",
-        b.fmt("-DCMAKE_BUILD_TYPE={s}", .{if (optimize == .Debug) "Debug" else "Release"}),
+    // Check if cmake has already been configured (CMakeCache.txt exists)
+    const cmake_cache_path = b.pathJoin(&.{ build_dir_str, "CMakeCache.txt" });
+    const needs_configure = std.fs.cwd().access(cmake_cache_path, .{}) == error.FileNotFound;
 
-        "-DSDLSHADERCROSS_STATIC=ON",
-        "-DSDLSHADERCROSS_SHARED=OFF",
-        "-DSDLSHADERCROSS_TESTS=OFF",
-        "-DSDLSHADERCROSS_SPIRVCROSS_SHARED=OFF",
-
-        // use vendored deps
-        "-DSDLSHADERCROSS_VENDORED=ON",
-        // necessary to compile spv -> mtl
-        "-DSDLSHADERCROSS_CLI=ON",
-        // turn this on to break things
-        "-DSDLSHADERCROSS_DXC=OFF",
-    });
-
-    // demented
     const build_cmd = b.addSystemCommand(&.{ "cmake", "--build", build_dir_str });
-    build_cmd.step.dependOn(&cfg.step);
+
+    if (needs_configure) {
+        const cfg = b.addSystemCommand(&.{
+            "cmake",
+            "-S",
+            src_dir.getPath(b),
+            "-B",
+            build_dir_str,
+            "-G",
+            "Ninja",
+            b.fmt("-DCMAKE_BUILD_TYPE={s}", .{if (optimize == .Debug) "Debug" else "Release"}),
+
+            "-DSDLSHADERCROSS_STATIC=ON",
+            "-DSDLSHADERCROSS_SHARED=OFF",
+            "-DSDLSHADERCROSS_TESTS=OFF",
+            "-DSDLSHADERCROSS_SPIRVCROSS_SHARED=OFF",
+
+            // use vendored deps
+            "-DSDLSHADERCROSS_VENDORED=ON",
+            // necessary to compile spv -> mtl
+            "-DSDLSHADERCROSS_CLI=ON",
+            // turn this on to break things
+            "-DSDLSHADERCROSS_DXC=OFF",
+        });
+        build_cmd.step.dependOn(&cfg.step);
+    }
 
     const lib_path_str = b.pathJoin(&.{ build_dir_str, "libSDL3_shadercross.a" });
     const spirv_cross_c_path = b.pathJoin(&.{ build_dir_str, "external", "SPIRV-Cross", "libspirv-cross-c.a" });
